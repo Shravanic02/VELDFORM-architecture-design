@@ -325,6 +325,19 @@
         });
       });
     });
+
+    var marquee = grid.closest('.trending-marquee');
+    if (marquee && !marquee.dataset.touchBound) {
+      marquee.dataset.touchBound = '1';
+      marquee.addEventListener('touchstart', function () {
+        marquee.classList.add('is-paused');
+      }, { passive: true });
+      document.addEventListener('touchstart', function (e) {
+        if (!marquee.contains(e.target)) {
+          marquee.classList.remove('is-paused');
+        }
+      }, { passive: true });
+    }
   }
 
   /* ---- 3. Scroll Reveal Animations Across Every Section ---- */

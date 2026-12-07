@@ -380,14 +380,14 @@
 
     var itemsHtml = cart.map(function (item, idx) {
       return (
-        '<div style="display:grid;grid-template-columns:80px 1fr;gap:0.9rem;padding-block:0.9rem;border-bottom:1px solid var(--border-hairline);">' +
+        '<div style="display:grid;grid-template-columns:80px minmax(0, 1fr);gap:0.9rem;padding-block:0.9rem;border-bottom:1px solid var(--border-hairline);">' +
           '<a href="product-details.html?slug=' + encodeURIComponent(item.slug) + '" style="aspect-ratio:4/3;background:var(--bg-subtle);overflow:hidden;border-radius:2px;">' +
             '<img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '" style="width:100%;height:100%;object-fit:cover;" />' +
           '</a>' +
-          '<div>' +
-            '<div style="display:flex;justify-content:space-between;gap:0.5rem;">' +
-              '<a href="product-details.html?slug=' + encodeURIComponent(item.slug) + '" style="font-size:0.9rem;font-weight:600;line-height:1.3;">' + escapeHtml(item.name) + '</a>' +
-              '<button type="button" class="js-drawer-remove" data-index="' + idx + '" aria-label="Remove item" style="color:var(--text-muted);font-size:1.1rem;line-height:1;">&times;</button>' +
+          '<div style="min-width:0;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">' +
+              '<a href="product-details.html?slug=' + encodeURIComponent(item.slug) + '" style="font-size:0.9rem;font-weight:600;line-height:1.3;min-width:0;overflow-wrap:anywhere;">' + escapeHtml(item.name) + '</a>' +
+              '<button type="button" class="js-drawer-remove" data-index="' + idx + '" aria-label="Remove item" style="color:var(--text-muted);font-size:1.25rem;line-height:1;min-width:28px;min-height:28px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">&times;</button>' +
             '</div>' +
             '<div style="font-size:0.78rem;color:var(--text-muted);margin:0.2rem 0 0.65rem;">' + escapeHtml(item.color) + ' · ' + escapeHtml(item.size) + '</div>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;">' +
@@ -411,7 +411,7 @@
         '<strong class="tabular-nums">' + formatMoney(totals.subtotal) + '</strong>' +
       '</div>' +
       '<p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:1rem;">Demo storefront: shipping & coupon codes calculated on Bag page.</p>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">' +
+      '<div class="drawer-cta-grid">' +
         '<a href="cart.html" class="btn btn-secondary">View Bag</a>' +
         '<a href="cart.html#checkout" class="btn btn-primary">Checkout</a>' +
       '</div>';

@@ -48,11 +48,11 @@
           var p = window.VF_CATALOG.getProductById(id);
           if (!p) return '';
           return (
-            '<div style="display:grid;grid-template-columns:64px 1fr;gap:0.75rem;padding-block:0.7rem;border-bottom:1px solid var(--border-hairline);align-items:center;">' +
+            '<div style="display:grid;grid-template-columns:64px minmax(0, 1fr);gap:0.75rem;padding-block:0.7rem;border-bottom:1px solid var(--border-hairline);align-items:center;">' +
               '<a href="product-details.html?slug=' + encodeURIComponent(p.slug) + '" style="aspect-ratio:4/3;background:var(--bg-subtle);overflow:hidden;border-radius:2px;">' +
                 '<img src="' + escapeHtml(p.images[0]) + '" alt="' + escapeHtml(p.name) + '" style="width:100%;height:100%;object-fit:cover;" />' +
               '</a>' +
-              '<div>' +
+              '<div style="min-width:0;">' +
                 '<a href="product-details.html?slug=' + encodeURIComponent(p.slug) + '" style="font-size:0.86rem;font-weight:600;display:block;">' + escapeHtml(p.name) + '</a>' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.25rem;">' +
                   '<span class="tabular-nums" style="font-size:0.82rem;color:var(--text-secondary);">' + formatMoney(p.price) + '</span>' +
