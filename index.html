@@ -141,12 +141,28 @@
               </div>
             </div>
           </div>
-          <div class="hero-media-frame animate-hero-media">
-            <img
-              src="/assets/images/hero_architectural_living_1795262206907.jpg"
-              alt="Minimalist architectural living room featuring a carved Roman travertine coffee table, solid oak lounge chair, and brushed alabaster floor lamp"
-              loading="eager"
-            />
+          <div class="hero-orbit-wrapper animate-hero-media" data-parallax-shift="-0.04">
+            <div id="hero-orbit-stage" class="hero-orbit-stage" aria-label="Interactive orbiting collection showcase. Drag or click cards to explore.">
+              <div class="orbit-ring orbit-ring-outer" aria-hidden="true"></div>
+              <div class="orbit-ring orbit-ring-inner" aria-hidden="true"></div>
+              <div class="orbit-ring orbit-ring-spin" aria-hidden="true"></div>
+            </div>
+            <div class="hero-orbit-controls">
+              <div id="orbit-active-caption" class="orbit-active-caption" aria-live="polite">
+                <strong>Solis Alabaster Table Lamp</strong> · $420
+              </div>
+              <div class="orbit-btn-group">
+                <button type="button" id="orbit-prev" class="orbit-ctrl-btn" aria-label="Previous orbiting piece">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <button type="button" id="orbit-toggle" class="orbit-ctrl-btn" aria-label="Pause orbit rotation" aria-pressed="false">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                </button>
+                <button type="button" id="orbit-next" class="orbit-ctrl-btn" aria-label="Next orbiting piece">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -154,23 +170,23 @@
       <!-- 4. Shop by Categories -->
       <section id="categories" class="section section-subtle">
         <div class="container">
-          <div class="section-header reveal">
+          <div class="section-header" data-reveal="slide-left">
             <div>
               <p class="eyebrow">Departments</p>
               <h2 class="section-title">Shop by Category</h2>
             </div>
             <a href="shop.html" class="text-link">View Full Catalog</a>
           </div>
-          <div id="categories-grid" class="category-grid reveal-stagger"></div>
+          <div id="categories-grid" class="category-grid" data-reveal="stagger-wave"></div>
         </div>
       </section>
 
-      <!-- 5. Trending Products -->
+      <!-- 5. Trending Products (Continuous Left-to-Right Marquee + Floating 3D Cards) -->
       <section class="section">
         <div class="container">
-          <div class="section-header reveal">
+          <div class="section-header" data-reveal="fade-up">
             <div>
-              <p class="eyebrow">Curated Highlights</p>
+              <p class="eyebrow">Curated Highlights · Hover to Pause</p>
               <h2 class="section-title">Trending Objects</h2>
               <p class="section-subtitle">
                 Most specified pieces by residential architects and interior stylists this season.
@@ -178,22 +194,26 @@
             </div>
             <a href="shop.html?sort=featured" class="text-link">Explore All</a>
           </div>
-          <div id="trending-products-grid" class="product-grid reveal-stagger"></div>
+          <div class="trending-marquee" data-reveal="fade-up" role="region" aria-label="Trending objects scrolling showcase. Hover or focus to pause.">
+            <div id="trending-products-grid" class="trending-marquee-track"></div>
+          </div>
         </div>
       </section>
 
-      <!-- 6. Promotional Banner -->
+      <!-- 6. Promotional Banner (Parallax + Curtain Reveal) -->
       <section class="section-tight">
         <div class="container">
-          <div class="promo-banner reveal">
-            <div class="promo-banner-media">
+          <div class="promo-banner">
+            <div class="promo-banner-media parallax-frame" data-reveal="clip-curtain">
               <img
                 src="/assets/images/promo_atelier_lighting_1795262205563.jpg"
                 alt="Matched pair of chiseled alabaster table lamps illuminated on a smoked European oak console"
-                loading="lazy"
+                class="parallax-media"
+                data-parallax="0.16"
+                decoding="async"
               />
             </div>
-            <div class="promo-banner-content">
+            <div class="promo-banner-content" data-reveal="slide-right">
               <p class="eyebrow">Seasonal Lighting Edit</p>
               <h2 class="promo-banner-title">Save 20% on Matched Alabaster Lamp Pairings</h2>
               <p class="promo-banner-text">
@@ -205,10 +225,10 @@
         </div>
       </section>
 
-      <!-- 7. Best Sellers -->
+      <!-- 7. Best Sellers (3D Flip-Rise Stagger) -->
       <section class="section">
         <div class="container">
-          <div class="section-header reveal">
+          <div class="section-header" data-reveal="slide-right">
             <div>
               <p class="eyebrow">Collector Favorites</p>
               <h2 class="section-title">Best Sellers</h2>
@@ -218,14 +238,14 @@
             </div>
             <a href="shop.html?sort=bestselling" class="text-link">View All Best Sellers</a>
           </div>
-          <div id="bestsellers-products-grid" class="product-grid reveal-stagger"></div>
+          <div id="bestsellers-products-grid" class="product-grid" data-reveal="stagger-flip"></div>
         </div>
       </section>
 
-      <!-- 8. Brand Benefits -->
+      <!-- 8. Brand Benefits (Animated Hairline Border Draw) -->
       <section class="section-tight section-subtle">
         <div class="container">
-          <div class="benefits-grid reveal-stagger">
+          <div class="benefits-grid" data-reveal="border-draw">
             <div class="benefit-item">
               <div class="benefit-icon" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11"/><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><path d="M15 18H9"/><circle cx="17" cy="18" r="2"/></svg>
@@ -276,7 +296,7 @@
               </button>
             </div>
           </div>
-          <div id="testimonials-slider" class="testimonial-slider reveal">
+          <div id="testimonials-slider" class="testimonial-slider" data-reveal="zoom-blur">
             <div id="testimonials-track" class="testimonial-track" aria-live="polite"></div>
           </div>
         </div>
@@ -285,7 +305,7 @@
       <!-- 10. Newsletter Subscription -->
       <section class="section-tight">
         <div class="container">
-          <div class="newsletter-box reveal">
+          <div class="newsletter-box" data-reveal="flip-rise">
             <div>
               <p class="eyebrow">Studio Dispatch</p>
               <h2 class="section-title" style="font-size:clamp(1.65rem,2.6vw,2.2rem);">Receive Small-Batch Releases &amp; 10% Welcome</h2>
@@ -305,17 +325,17 @@
         </div>
       </section>
 
-      <!-- 11. Instagram / Social Media Gallery -->
+      <!-- 11. Instagram / Social Media Gallery (Parallax Depth + Wave) -->
       <section class="section">
         <div class="container">
-          <div class="section-header reveal">
+          <div class="section-header" data-reveal="slide-left">
             <div>
               <p class="eyebrow">@veldandform</p>
               <h2 class="section-title">In Situ — Studio &amp; Residences</h2>
             </div>
             <a href="about.html" class="text-link">Read Our Story</a>
           </div>
-          <div id="studio-gallery-grid" class="gallery-grid reveal-stagger"></div>
+          <div id="studio-gallery-grid" class="gallery-grid" data-reveal="stagger-wave"></div>
         </div>
       </section>
     </main>

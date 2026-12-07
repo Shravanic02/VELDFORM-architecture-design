@@ -1,22 +1,24 @@
 /* ==========================================================================
-   VELD & FORM — Scroll-Triggered Reveals & Micro-Interactions
+   VELD & FORM — Choreography, 3D Orbit Cards, Floating 3D Cards,
+                 Section Scroll Reveals & Parallax Scrolling
    ========================================================================== */
 
+/* ---- Keyframes ---- */
 @keyframes heroFadeUp {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translate3d(0, 22px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes imageScaleReveal {
   from {
     opacity: 0;
-    transform: scale(1.04);
+    transform: scale(1.05);
   }
   to {
     opacity: 1;
@@ -27,11 +29,11 @@
 @keyframes toastIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -39,17 +41,63 @@
   0% {
     transform: scale(1);
   }
-  50% {
-    transform: scale(1.26);
+  45% {
+    transform: scale(1.3);
   }
   100% {
     transform: scale(1);
   }
 }
 
-.animate-hero-copy {
-  animation: heroFadeUp 620ms var(--ease-out-expo) both;
+@keyframes orbitRingSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
 }
+
+@keyframes floatCard3D {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes marqueeLeftToRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+@keyframes testimonialFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ---- Hero Copy Staggered Entrance ---- */
+.animate-hero-copy > * {
+  opacity: 0;
+  animation: heroFadeUp 680ms var(--ease-out-expo) both;
+}
+
+.animate-hero-copy > *:nth-child(1) { animation-delay: 40ms; }
+.animate-hero-copy > *:nth-child(2) { animation-delay: 130ms; }
+.animate-hero-copy > *:nth-child(3) { animation-delay: 220ms; }
+.animate-hero-copy > *:nth-child(4) { animation-delay: 300ms; }
+.animate-hero-copy > *:nth-child(5) { animation-delay: 380ms; }
 
 .animate-hero-media {
   animation: imageScaleReveal 780ms var(--ease-out-expo) 90ms both;
@@ -59,55 +107,696 @@
   animation: heartPulse 260ms var(--ease-out-expo);
 }
 
-/* Intersection Observer Reveal States */
-.reveal {
-  opacity: 0;
-  transform: translateY(16px);
+.testimonial-slide.is-active {
+  animation: testimonialFadeIn 420ms var(--ease-out-expo) both;
+}
+
+/* ==========================================================================
+   1. Hero Section — Interactive 3D Orbit: Cards Stage
+   ========================================================================== */
+.hero-orbit-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hero-orbit-stage {
+  position: relative;
+  width: 100%;
+  height: 440px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: radial-gradient(circle at 50% 48%, #FFFFFF 0%, #F2F2EF 68%, #EAEAE5 100%);
+  border: 1px solid var(--border-hairline);
+  perspective: 1100px;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.hero-orbit-stage:active {
+  cursor: grabbing;
+}
+
+/* Architectural ambient rings */
+.orbit-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 999px;
+  border: 1px dashed rgba(20, 20, 19, 0.12);
+  pointer-events: none;
+}
+
+.orbit-ring-outer {
+  width: 82%;
+  aspect-ratio: 1 / 0.42;
+  border-style: solid;
+  border-color: rgba(31, 58, 52, 0.11);
+  transform: translate(-50%, -44%);
+}
+
+.orbit-ring-inner {
+  width: 52%;
+  aspect-ratio: 1 / 0.42;
+  border-color: rgba(20, 20, 19, 0.09);
+  transform: translate(-50%, -44%);
+}
+
+.orbit-ring-spin {
+  width: 220px;
+  height: 220px;
+  border: 1px solid rgba(31, 58, 52, 0.06);
+  border-top-color: rgba(31, 58, 52, 0.24);
+  animation: orbitRingSpin 26s linear infinite;
+}
+
+.orbit-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 230px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 12px 30px rgba(20, 20, 19, 0.1);
+  overflow: hidden;
+  will-change: transform, opacity;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+  text-decoration: none;
+  color: inherit;
+}
+
+.orbit-card.is-front {
+  border-color: var(--border-strong);
+  box-shadow: 0 22px 48px rgba(20, 20, 19, 0.16);
+}
+
+.orbit-card-media {
+  aspect-ratio: 4 / 3;
+  background-color: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.orbit-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition: transform 420ms var(--ease-out-expo);
+}
+
+.orbit-card.is-front:hover .orbit-card-media img {
+  transform: scale(1.05);
+}
+
+.orbit-card-info {
+  padding: 0.7rem 0.85rem 0.8rem;
+  background-color: var(--bg-surface);
+}
+
+.orbit-card-cat {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.orbit-card-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin-top: 0.15rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.orbit-card-price {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent-primary);
+  margin-top: 0.2rem;
+}
+
+.hero-orbit-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 0.85rem;
+  padding-inline: 0.15rem;
+}
+
+.orbit-active-caption {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orbit-active-caption strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.orbit-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.orbit-ctrl-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.orbit-ctrl-btn:hover {
+  background-color: var(--text-primary);
+  border-color: var(--text-primary);
+  color: #FFFFFF;
+}
+
+/* ==========================================================================
+   2. Trending Objects — Continuous Left-to-Right Marquee + Floating 3D Cards
+   ========================================================================== */
+.trending-marquee {
+  --marquee-gap: 1.5rem;
+  --marquee-card-width: 295px;
+  --marquee-duration: 42s;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding-block: 1.25rem 1.75rem;
+  margin-block: -0.75rem -1rem;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 3.5%,
+    #000 96.5%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 3.5%,
+    #000 96.5%,
+    transparent 100%
+  );
+}
+
+.trending-marquee-track {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+  will-change: transform;
+  animation: marqueeLeftToRight var(--marquee-duration) linear infinite;
+}
+
+.trending-marquee:hover .trending-marquee-track,
+.trending-marquee:focus-within .trending-marquee-track,
+.trending-marquee.is-paused .trending-marquee-track {
+  animation-play-state: paused;
+}
+
+.trending-marquee-group {
+  display: flex;
+  align-items: stretch;
+  gap: var(--marquee-gap);
+  padding-right: var(--marquee-gap);
+  flex-shrink: 0;
+  perspective: 1200px;
+}
+
+.trending-3d-grid {
+  perspective: 1200px;
+}
+
+.trending-marquee-group > .card-3d-float-slot {
+  flex: 0 0 var(--marquee-card-width);
+  width: var(--marquee-card-width);
+}
+
+.card-3d-float-slot {
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: floatCard3D 5.6s ease-in-out infinite;
+}
+
+.card-3d-float-slot:nth-child(4n + 2) {
+  animation-delay: -1.4s;
+  animation-duration: 6.1s;
+}
+
+.card-3d-float-slot:nth-child(4n + 3) {
+  animation-delay: -2.8s;
+  animation-duration: 5.3s;
+}
+
+.card-3d-float-slot:nth-child(4n + 4) {
+  animation-delay: -4.1s;
+  animation-duration: 6.4s;
+}
+
+.trending-marquee:hover .card-3d-float-slot,
+.card-3d-float-slot:hover,
+.card-3d-float-slot:focus-within {
+  animation-play-state: paused;
+}
+
+.card-3d-float-slot:hover,
+.card-3d-float-slot:focus-within {
+  z-index: 5;
+}
+
+.card-3d-float-slot .product-card {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
   transition:
-    opacity 540ms var(--ease-out-expo),
-    transform 540ms var(--ease-out-expo);
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms var(--ease-out-expo),
+    border-color 220ms ease;
+  box-shadow: 0 10px 26px rgba(20, 20, 19, 0.06);
+  will-change: transform;
 }
 
-.reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Stagger delays for grid items */
-.reveal-stagger > * {
+.card-3d-float-slot .product-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
   opacity: 0;
-  transform: translateY(14px);
-  transition:
-    opacity 460ms var(--ease-out-expo),
-    transform 460ms var(--ease-out-expo);
+  background: radial-gradient(
+    circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.06) 40%,
+    transparent 70%
+  );
+  transition: opacity 220ms ease;
+  z-index: 3;
 }
 
-.reveal-stagger.is-visible > * {
+.card-3d-float-slot .product-card.is-tilting {
+  box-shadow: 0 24px 48px rgba(20, 20, 19, 0.14);
+  border-color: var(--border-strong);
+}
+
+.card-3d-float-slot .product-card.is-tilting::after {
   opacity: 1;
-  transform: translateY(0);
 }
 
-.reveal-stagger.is-visible > *:nth-child(1) { transition-delay: 40ms; }
-.reveal-stagger.is-visible > *:nth-child(2) { transition-delay: 90ms; }
-.reveal-stagger.is-visible > *:nth-child(3) { transition-delay: 140ms; }
-.reveal-stagger.is-visible > *:nth-child(4) { transition-delay: 190ms; }
-.reveal-stagger.is-visible > *:nth-child(5) { transition-delay: 240ms; }
-.reveal-stagger.is-visible > *:nth-child(6) { transition-delay: 290ms; }
-.reveal-stagger.is-visible > *:nth-child(7) { transition-delay: 340ms; }
-.reveal-stagger.is-visible > *:nth-child(8) { transition-delay: 390ms; }
+.card-3d-float-slot .product-card-body {
+  transform: translateZ(18px);
+}
 
+/* ==========================================================================
+   3. Unique Scroll Reveal Animations for Every Section
+   ========================================================================== */
+
+/* Default fade-up */
+.reveal,
+[data-reveal="fade-up"] {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 640ms var(--ease-out-expo),
+    transform 640ms var(--ease-out-expo);
+}
+
+.reveal.is-visible,
+[data-reveal="fade-up"].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Slide from left */
+[data-reveal="slide-left"] {
+  opacity: 0;
+  transform: translate3d(-34px, 0, 0);
+  transition:
+    opacity 700ms var(--ease-out-expo),
+    transform 700ms var(--ease-out-expo);
+}
+
+[data-reveal="slide-left"].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Slide from right */
+[data-reveal="slide-right"] {
+  opacity: 0;
+  transform: translate3d(34px, 0, 0);
+  transition:
+    opacity 700ms var(--ease-out-expo),
+    transform 700ms var(--ease-out-expo);
+}
+
+[data-reveal="slide-right"].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Gallery curtain wipe (veil overlay keeps observed box full-size for IntersectionObserver) */
+[data-reveal="clip-curtain"] {
+  position: relative;
+  overflow: hidden;
+}
+
+[data-reveal="clip-curtain"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--bg-dark);
+  transform: scaleY(1);
+  transform-origin: top center;
+  transition: transform 860ms var(--ease-out-expo);
+  pointer-events: none;
+  z-index: 2;
+}
+
+[data-reveal="clip-curtain"] img:not(.parallax-media) {
+  transform: scale(1.06);
+  transition: transform 980ms var(--ease-out-expo);
+}
+
+[data-reveal="clip-curtain"].is-visible::after {
+  transform: scaleY(0);
+}
+
+[data-reveal="clip-curtain"].is-visible img:not(.parallax-media) {
+  transform: scale(1);
+}
+
+/* Soft zoom + optical blur settle */
+[data-reveal="zoom-blur"] {
+  opacity: 0;
+  filter: blur(6px);
+  transform: scale(0.96) translate3d(0, 14px, 0);
+  transition:
+    opacity 680ms var(--ease-out-expo),
+    filter 680ms var(--ease-out-expo),
+    transform 680ms var(--ease-out-expo);
+}
+
+[data-reveal="zoom-blur"].is-visible {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1) translate3d(0, 0, 0);
+}
+
+/* 3D Perspective unfold */
+[data-reveal="flip-rise"] {
+  opacity: 0;
+  transform: perspective(900px) rotateX(9deg) translate3d(0, 26px, 0);
+  transform-origin: center bottom;
+  transition:
+    opacity 700ms var(--ease-out-expo),
+    transform 740ms var(--ease-out-expo);
+}
+
+[data-reveal="flip-rise"].is-visible {
+  opacity: 1;
+  transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0);
+}
+
+/* Staggered wave for grids & lists */
+.reveal-stagger > *,
+[data-reveal="stagger-wave"] > * {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.985);
+  transition:
+    opacity 560ms var(--ease-out-expo),
+    transform 600ms var(--ease-out-expo);
+}
+
+.reveal-stagger.is-visible > *,
+[data-reveal="stagger-wave"].is-visible > * {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Staggered 3D perspective flip for Best Sellers & Value cards */
+[data-reveal="stagger-flip"] > * {
+  opacity: 0;
+  transform: perspective(900px) rotateX(10deg) translate3d(0, 28px, 0);
+  transform-origin: center top;
+  transition:
+    opacity 600ms var(--ease-out-expo),
+    transform 680ms var(--ease-out-expo);
+}
+
+[data-reveal="stagger-flip"].is-visible > * {
+  opacity: 1;
+  transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0);
+}
+
+/* Hairline border draw animation on Brand Benefits */
+[data-reveal="border-draw"] .benefit-item {
+  position: relative;
+  border-top-color: transparent;
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 520ms var(--ease-out-expo),
+    transform 520ms var(--ease-out-expo);
+}
+
+[data-reveal="border-draw"] .benefit-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: var(--border-strong);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 760ms var(--ease-out-expo);
+}
+
+[data-reveal="border-draw"].is-visible .benefit-item {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+[data-reveal="border-draw"].is-visible .benefit-item::before {
+  transform: scaleX(1);
+}
+
+/* Stagger delays */
+.reveal-stagger.is-visible > *:nth-child(1),
+[data-reveal="stagger-wave"].is-visible > *:nth-child(1),
+[data-reveal="stagger-flip"].is-visible > *:nth-child(1),
+[data-reveal="border-draw"].is-visible > *:nth-child(1),
+[data-reveal="border-draw"].is-visible > *:nth-child(1)::before { transition-delay: 40ms; }
+
+.reveal-stagger.is-visible > *:nth-child(2),
+[data-reveal="stagger-wave"].is-visible > *:nth-child(2),
+[data-reveal="stagger-flip"].is-visible > *:nth-child(2),
+[data-reveal="border-draw"].is-visible > *:nth-child(2),
+[data-reveal="border-draw"].is-visible > *:nth-child(2)::before { transition-delay: 110ms; }
+
+.reveal-stagger.is-visible > *:nth-child(3),
+[data-reveal="stagger-wave"].is-visible > *:nth-child(3),
+[data-reveal="stagger-flip"].is-visible > *:nth-child(3),
+[data-reveal="border-draw"].is-visible > *:nth-child(3),
+[data-reveal="border-draw"].is-visible > *:nth-child(3)::before { transition-delay: 180ms; }
+
+.reveal-stagger.is-visible > *:nth-child(4),
+[data-reveal="stagger-wave"].is-visible > *:nth-child(4),
+[data-reveal="stagger-flip"].is-visible > *:nth-child(4),
+[data-reveal="border-draw"].is-visible > *:nth-child(4),
+[data-reveal="border-draw"].is-visible > *:nth-child(4)::before { transition-delay: 250ms; }
+
+.reveal-stagger.is-visible > *:nth-child(5),
+[data-reveal="stagger-wave"].is-visible > *:nth-child(5),
+[data-reveal="stagger-flip"].is-visible > *:nth-child(5) { transition-delay: 320ms; }
+
+.reveal-stagger.is-visible > *:nth-child(6),
+[data-reveal="stagger-wave"].is-visible > *:nth-child(6),
+[data-reveal="stagger-flip"].is-visible > *:nth-child(6) { transition-delay: 380ms; }
+
+.reveal-stagger.is-visible > *:nth-child(7),
+[data-reveal="stagger-wave"].is-visible > *:nth-child(7) { transition-delay: 440ms; }
+
+.reveal-stagger.is-visible > *:nth-child(8),
+[data-reveal="stagger-wave"].is-visible > *:nth-child(8) { transition-delay: 500ms; }
+
+/* ==========================================================================
+   4. Parallax Scrolling Media Wrappers
+   ========================================================================== */
+.parallax-frame {
+  overflow: hidden;
+  position: relative;
+}
+
+.parallax-media {
+  position: absolute;
+  top: -9%;
+  left: 0;
+  width: 100%;
+  height: 118% !important;
+  display: block;
+  object-fit: cover;
+  will-change: transform;
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
+}
+
+[data-parallax-shift] {
+  will-change: transform;
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
+}
+
+[data-reveal="stagger-wave"].is-visible > [data-parallax-shift] {
+  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1);
+  transition: opacity 560ms var(--ease-out-expo);
+}
+
+/* ---- Responsive Orbit Adjustments ---- */
+@media (max-width: 960px) {
+  .hero-orbit-stage {
+    height: 390px;
+  }
+
+  .orbit-card {
+    width: 205px;
+  }
+
+  .trending-marquee {
+    --marquee-card-width: 264px;
+    --marquee-gap: 1.25rem;
+    --marquee-duration: 38s;
+  }
+}
+
+@media (max-width: 680px) {
+  .hero-orbit-stage {
+    height: 330px;
+  }
+
+  .orbit-card {
+    width: 176px;
+  }
+
+  .orbit-card-info {
+    padding: 0.55rem 0.65rem 0.65rem;
+  }
+
+  .orbit-card-name {
+    font-size: 0.78rem;
+  }
+
+  .orbit-card-price {
+    font-size: 0.74rem;
+  }
+
+  .trending-marquee {
+    --marquee-card-width: 236px;
+    --marquee-gap: 1rem;
+    --marquee-duration: 34s;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 2%,
+      #000 98%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 2%,
+      #000 98%,
+      transparent 100%
+    );
+  }
+
+  /* Gentle float on touch screens */
+  @keyframes floatCard3D {
+    0%, 100% {
+      transform: translate3d(0, 0px, 0);
+    }
+    50% {
+      transform: translate3d(0, -5px, 0);
+    }
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-orbit-stage {
+    height: 295px;
+  }
+
+  .orbit-card {
+    width: 154px;
+  }
+
+  .trending-marquee {
+    --marquee-card-width: 214px;
+  }
+}
+
+/* ---- Reduced Motion Compliance ---- */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  .animate-hero-copy,
+  .animate-hero-copy > *,
   .animate-hero-media,
+  .orbit-ring-spin,
+  .card-3d-float-slot,
+  .trending-marquee-track,
+  .testimonial-slide.is-active,
   .reveal,
-  .reveal-stagger > * {
+  [data-reveal],
+  .reveal-stagger > *,
+  [data-reveal] > *,
+  [data-reveal="border-draw"] .benefit-item::before {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
+    filter: none !important;
+    clip-path: none !important;
+    transform: none !important;
+  }
+
+  [data-reveal="clip-curtain"]::after {
+    display: none !important;
+  }
+
+  .trending-marquee {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .trending-marquee-group[aria-hidden="true"] {
+    display: none;
+  }
+
+  .parallax-media {
+    top: 0 !important;
+    height: 100% !important;
     transform: none !important;
   }
 }

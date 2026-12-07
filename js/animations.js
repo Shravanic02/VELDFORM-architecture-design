@@ -1,6 +1,11 @@
 (function () {
   'use strict';
 
+  var prefersReducedMotion = function () {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  };
+
+  /* ---- Floating Call & WhatsApp Dock ---- */
   function createFloatingContactDock() {
     var existing = document.getElementById('floating-contact-dock');
     if (existing) return existing;
@@ -30,6 +35,7 @@
     return dock;
   }
 
+  /* ---- Scroll Progress Bar & Floating Dock Visibility ---- */
   function initScrollProgress() {
     var bar = document.getElementById('scroll-progress-bar');
     var backToTop = document.getElementById('back-to-top');
@@ -71,25 +77,312 @@
     }
   }
 
-  function initRevealObserver() {
-    var targets = document.querySelectorAll('.reveal:not(.is-visible), .reveal-stagger:not(.is-visible)');
-    if (!targets.length) return;
+  /* ---- 1. Hero Section: Interactive 3D Orbit: Cards ---- */
+  function initHeroOrbit() {
+    var stage = document.getElementById('hero-orbit-stage');
+    if (!stage || !window.VF_CATALOG) return;
 
-    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || !('IntersectionObserver' in window)) {
-      targets.forEach(function (el) { el.classList.add('is-visible'); });
-      return;
+    var items = [
+      window.VF_CATALOG.getProductById('vf-01'),
+      window.VF_CATALOG.getProductById('vf-03'),
+      window.VF_CATALOG.getProductById('vf-02'),
+      window.VF_CATALOG.getProductById('vf-05'),
+      window.VF_CATALOG.getProductById('vf-09')
+    ].filter(Boolean);
+
+    if (!items.length) return;
+
+    var escapeHtml = window.VF_CATALOG.escapeHtml;
+    var formatMoney = window.VF_CATALOG.formatMoney;
+    var count = items.length;
+    var step = (Math.PI * 2) / count;
+
+    var cards = items.map(function (p, idx) {
+      var link = document.createElement('a');
+      link.className = 'orbit-card';
+      link.href = 'product-details.html?slug=' + encodeURIComponent(p.slug);
+      link.setAttribute('data-orbit-idx', String(idx));
+      link.setAttribute('draggable', 'false');
+      link.innerHTML =
+        '<div class="orbit-card-media">' +
+          '<img src="' + escapeHtml(p.images[0]) + '" alt="' + escapeHtml(p.name) + '" loading="eager" draggable="false" />' +
+        '</div>' +
+        '<div class="orbit-card-info">' +
+          '<div class="orbit-card-cat">' + escapeHtml(p.category) + '</div>' +
+          '<div class="orbit-card-name">' + escapeHtml(p.name) + '</div>' +
+          '<div class="orbit-card-price tabular-nums">' + formatMoney(p.price) + '</div>' +
+        '</div>';
+      stage.appendChild(link);
+      return link;
+    });
+
+    var captionEl = document.getElementById('orbit-active-caption');
+    var prevBtn = document.getElementById('orbit-prev');
+    var nextBtn = document.getElementById('orbit-next');
+    var toggleBtn = document.getElementById('orbit-toggle');
+
+    // Angle placed so index 0 starts squarely in the front (sin = +1 => PI/2)
+    var angle = Math.PI / 2;
+    var targetAngle = null;
+    var isPaused = prefersReducedMotion();
+    var isHovered = false;
+    var isDragging = false;
+    var dragStartX = 0;
+    var dragStartAngle = 0;
+    var dragMoved = 0;
+    var frontIndex = 0;
+    var lastTime = performance.now();
+
+    function updateToggleIcon() {
+      if (!toggleBtn) return;
+      toggleBtn.setAttribute('aria-label', isPaused ? 'Resume orbit rotation' : 'Pause orbit rotation');
+      toggleBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
+      toggleBtn.innerHTML = isPaused
+        ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+        : '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
     }
 
-    function revealInViewport() {
-      var vh = window.innerHeight || document.documentElement.clientHeight;
-      targets.forEach(function (el) {
-        if (el.classList.contains('is-visible')) return;
-        var rect = el.getBoundingClientRect();
-        if (rect.top <= vh + 40 && rect.bottom >= 0) {
-          el.classList.add('is-visible');
+    function updateCaption(idx) {
+      if (!captionEl || !items[idx]) return;
+      var p = items[idx];
+      captionEl.innerHTML =
+        '<strong>' + escapeHtml(p.name) + '</strong> · ' + formatMoney(p.price) +
+        ' — <a href="product-details.html?slug=' + encodeURIComponent(p.slug) + '" style="text-decoration:underline;color:var(--accent-primary);">View</a>';
+    }
+
+    function snapToIndex(idx) {
+      // Solve angle + idx * step ≡ PI/2 (mod 2PI) via shortest path
+      var desired = Math.PI / 2 - idx * step;
+      var diff = ((desired - angle + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+      targetAngle = angle + diff;
+    }
+
+    function layoutCards() {
+      var w = stage.clientWidth || 520;
+      var h = stage.clientHeight || 400;
+      var cardW = cards[0] ? cards[0].offsetWidth || 200 : 200;
+      var rx = Math.max(70, (w - cardW) * 0.44);
+      var ry = Math.max(28, h * 0.145);
+
+      var bestDepth = -1;
+      var bestIdx = 0;
+
+      for (var i = 0; i < count; i++) {
+        var theta = angle + i * step;
+        var cosT = Math.cos(theta);
+        var sinT = Math.sin(theta);
+        var depth = (sinT + 1) * 0.5; // 0 (back) -> 1 (front)
+
+        if (depth > bestDepth) {
+          bestDepth = depth;
+          bestIdx = i;
+        }
+
+        var x = cosT * rx;
+        var y = sinT * ry - (1 - depth) * 14;
+        var scale = 0.72 + depth * 0.34;
+        var opacity = 0.52 + depth * 0.48;
+        var rotateY = -cosT * 14;
+        var zIndex = Math.round(depth * 40) + 1;
+
+        var card = cards[i];
+        card.style.transform =
+          'translate3d(calc(-50% + ' + x.toFixed(1) + 'px), calc(-50% + ' + y.toFixed(1) + 'px), 0) ' +
+          'scale(' + scale.toFixed(3) + ') rotateY(' + rotateY.toFixed(1) + 'deg)';
+        card.style.opacity = opacity.toFixed(3);
+        card.style.zIndex = String(zIndex);
+      }
+
+      if (bestIdx !== frontIndex || !captionEl.dataset.init) {
+        frontIndex = bestIdx;
+        if (captionEl) captionEl.dataset.init = '1';
+        cards.forEach(function (c, i) {
+          c.classList.toggle('is-front', i === frontIndex);
+        });
+        updateCaption(frontIndex);
+      }
+    }
+
+    cards.forEach(function (card, idx) {
+      card.addEventListener('click', function (e) {
+        if (dragMoved > 8) {
+          e.preventDefault();
+          return;
+        }
+        if (idx !== frontIndex) {
+          e.preventDefault();
+          snapToIndex(idx);
         }
       });
+    });
+
+    stage.addEventListener('mouseenter', function () { isHovered = true; });
+    stage.addEventListener('mouseleave', function () { isHovered = false; });
+
+    stage.addEventListener('pointerdown', function (e) {
+      isDragging = true;
+      dragStartX = e.clientX;
+      dragStartAngle = angle;
+      dragMoved = 0;
+      targetAngle = null;
+    });
+
+    window.addEventListener('pointermove', function (e) {
+      if (!isDragging) return;
+      var dx = e.clientX - dragStartX;
+      dragMoved = Math.max(dragMoved, Math.abs(dx));
+      angle = dragStartAngle + dx * 0.0075;
+    }, { passive: true });
+
+    window.addEventListener('pointerup', function () {
+      isDragging = false;
+    }, { passive: true });
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', function () {
+        snapToIndex((frontIndex - 1 + count) % count);
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        snapToIndex((frontIndex + 1) % count);
+      });
+    }
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function () {
+        isPaused = !isPaused;
+        updateToggleIcon();
+      });
+      updateToggleIcon();
+    }
+
+    function animate(now) {
+      var dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (targetAngle !== null && !isDragging) {
+        var delta = targetAngle - angle;
+        if (Math.abs(delta) < 0.002) {
+          angle = targetAngle;
+          targetAngle = null;
+        } else {
+          angle += delta * Math.min(1, dt * 8.5);
+        }
+      } else if (!isPaused && !isHovered && !isDragging) {
+        angle += dt * 0.34;
+      }
+
+      layoutCards();
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', layoutCards, { passive: true });
+    layoutCards();
+    requestAnimationFrame(animate);
+  }
+
+  /* ---- 2. Floating 3D Cards with Interactive Mouse Tilt ---- */
+  function initFloating3DCards() {
+    var grid = document.getElementById('trending-products-grid');
+    if (!grid) return;
+
+    grid.classList.add('trending-3d-grid');
+
+    var groups = Array.from(grid.querySelectorAll('.trending-marquee-group'));
+    var containers = groups.length ? groups : [grid];
+    var supportsFinePointer = !prefersReducedMotion() && window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+
+    containers.forEach(function (container) {
+      var cards = Array.from(container.children);
+      cards.forEach(function (child) {
+        if (child.classList.contains('card-3d-float-slot')) return;
+        var slot = document.createElement('div');
+        slot.className = 'card-3d-float-slot';
+        child.parentNode.insertBefore(slot, child);
+        slot.appendChild(child);
+
+        if (!supportsFinePointer) return;
+
+        child.addEventListener('pointermove', function (e) {
+          var rect = child.getBoundingClientRect();
+          var relX = (e.clientX - rect.left) / rect.width;
+          var relY = (e.clientY - rect.top) / rect.height;
+          var rotY = (relX - 0.5) * 14;
+          var rotX = (0.5 - relY) * 12;
+
+          child.classList.add('is-tilting');
+          child.style.setProperty('--sheen-x', (relX * 100).toFixed(1) + '%');
+          child.style.setProperty('--sheen-y', (relY * 100).toFixed(1) + '%');
+          child.style.transform =
+            'perspective(900px) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg) translateY(-4px) scale(1.015)';
+        });
+
+        child.addEventListener('pointerleave', function () {
+          child.classList.remove('is-tilting');
+          child.style.transform = '';
+        });
+      });
+    });
+  }
+
+  /* ---- 3. Scroll Reveal Animations Across Every Section ---- */
+  function autoAnnotateSections() {
+    var footers = document.querySelectorAll('.footer-grid:not([data-reveal])');
+    footers.forEach(function (el) { el.setAttribute('data-reveal', 'stagger-wave'); });
+
+    var headers = document.querySelectorAll('main .page-header-band .container > h1, main .page-header-band .container > .section-subtitle');
+    headers.forEach(function (el) {
+      if (!el.hasAttribute('data-reveal') && !el.classList.contains('reveal')) {
+        el.setAttribute('data-reveal', 'fade-up');
+      }
+    });
+
+    var secHeaders = document.querySelectorAll('main .section-header:not(.reveal):not([data-reveal])');
+    secHeaders.forEach(function (el) { el.setAttribute('data-reveal', 'fade-up'); });
+
+    var cardsLists = document.querySelectorAll('#pdp-related-grid, #pdp-recent-grid, #cart-recommended-grid');
+    cardsLists.forEach(function (el) {
+      if (!el.hasAttribute('data-reveal')) el.setAttribute('data-reveal', 'stagger-wave');
+    });
+
+    var contactCards = document.querySelectorAll('.contact-info-card:not([data-reveal])');
+    contactCards.forEach(function (el) { el.setAttribute('data-reveal', 'slide-left'); });
+
+    var surfaceForms = document.querySelectorAll('.surface-card:not([data-reveal]), .surface-card-lg:not([data-reveal])');
+    surfaceForms.forEach(function (el) { el.setAttribute('data-reveal', 'slide-right'); });
+
+    var accordion = document.getElementById('faq-accordion');
+    if (accordion && !accordion.hasAttribute('data-reveal')) {
+      accordion.setAttribute('data-reveal', 'zoom-blur');
+    }
+  }
+
+  var revealScrollBound = false;
+  var revealScrollTicking = false;
+
+  function revealVisibleElements() {
+    revealScrollTicking = false;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var pending = document.querySelectorAll('.reveal:not(.is-visible), .reveal-stagger:not(.is-visible), [data-reveal]:not(.is-visible)');
+    pending.forEach(function (el) {
+      var rect = el.getBoundingClientRect();
+      if (rect.top <= vh + 60 && rect.bottom >= -20) {
+        el.classList.add('is-visible');
+      }
+    });
+  }
+
+  function initRevealObserver() {
+    autoAnnotateSections();
+
+    var targets = document.querySelectorAll('.reveal:not(.is-visible), .reveal-stagger:not(.is-visible), [data-reveal]:not(.is-visible)');
+    if (!targets.length) return;
+
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+      targets.forEach(function (el) { el.classList.add('is-visible'); });
+      return;
     }
 
     var observer = new IntersectionObserver(
@@ -101,17 +394,87 @@
           }
         });
       },
-      { threshold: 0.01, rootMargin: '0px 0px 40px 0px' }
+      { threshold: 0.01, rootMargin: '0px 0px 60px 0px' }
     );
 
     targets.forEach(function (el) {
       observer.observe(el);
     });
 
-    revealInViewport();
-    window.setTimeout(revealInViewport, 250);
+    if (!revealScrollBound) {
+      revealScrollBound = true;
+      var onRevealScroll = function () {
+        if (!revealScrollTicking) {
+          revealScrollTicking = true;
+          requestAnimationFrame(revealVisibleElements);
+        }
+      };
+      window.addEventListener('scroll', onRevealScroll, { passive: true });
+      window.addEventListener('resize', onRevealScroll, { passive: true });
+    }
+
+    revealVisibleElements();
+    window.setTimeout(revealVisibleElements, 240);
   }
 
+  /* ---- 4. Parallax Scrolling Engine (Compositor-Only) ---- */
+  function initParallax() {
+    if (prefersReducedMotion()) return;
+
+    var mediaItems = Array.from(document.querySelectorAll('[data-parallax]'));
+    var shiftItems = Array.from(document.querySelectorAll('[data-parallax-shift]'));
+    if (!mediaItems.length && !shiftItems.length) return;
+
+    var ticking = false;
+
+    function updateParallax() {
+      ticking = false;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var isMobile = (window.innerWidth || 1024) <= 680;
+      var damp = isMobile ? 0.35 : 1;
+
+      mediaItems.forEach(function (el) {
+        var parent = el.parentElement;
+        if (!parent) return;
+        var rect = parent.getBoundingClientRect();
+        if (rect.bottom < -100 || rect.top > vh + 100) return;
+
+        var speed = parseFloat(el.getAttribute('data-parallax')) || 0.14;
+        var progress = (rect.top + rect.height * 0.5 - vh * 0.5) / vh; // -0.5 to +0.5
+        var maxOffset = Math.min(42, rect.height * 0.09);
+        var y = Math.max(-maxOffset, Math.min(maxOffset, progress * vh * speed * damp));
+        el.style.setProperty('--parallax-y', y.toFixed(1) + 'px');
+      });
+
+      if (!isMobile) {
+        shiftItems.forEach(function (el) {
+          var rect = el.getBoundingClientRect();
+          if (rect.bottom < -120 || rect.top > vh + 120) return;
+          var speed = parseFloat(el.getAttribute('data-parallax-shift')) || 0.05;
+          var progress = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+          var y = Math.max(-24, Math.min(24, progress * vh * speed));
+          el.style.setProperty('--parallax-y', y.toFixed(1) + 'px');
+        });
+      } else {
+        shiftItems.forEach(function (el) {
+          el.style.setProperty('--parallax-y', '0px');
+        });
+      }
+    }
+
+    function requestTick() {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateParallax);
+      }
+    }
+
+    window.addEventListener('scroll', requestTick, { passive: true });
+    window.addEventListener('resize', requestTick, { passive: true });
+    updateParallax();
+  }
+
+  /* ---- Animated Metric Counters ---- */
   function initCounters() {
     var counters = document.querySelectorAll('[data-counter-target]');
     if (!counters.length) return;
@@ -136,8 +499,12 @@
       requestAnimationFrame(tick);
     }
 
-    if (!('IntersectionObserver' in window)) {
-      counters.forEach(animateCounter);
+    if (!('IntersectionObserver' in window) || prefersReducedMotion()) {
+      counters.forEach(function (el) {
+        var target = Number(el.getAttribute('data-counter-target')) || 0;
+        var suffix = el.getAttribute('data-counter-suffix') || '';
+        el.textContent = target.toLocaleString('en-US') + suffix;
+      });
       return;
     }
 
@@ -158,11 +525,15 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initScrollProgress();
+    initHeroOrbit();
     initRevealObserver();
+    initParallax();
     initCounters();
   });
 
   window.VFAnimations = {
-    refreshReveals: initRevealObserver
+    refreshReveals: initRevealObserver,
+    initFloating3DCards: initFloating3DCards,
+    refreshParallax: initParallax
   };
 })();

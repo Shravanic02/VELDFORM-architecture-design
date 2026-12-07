@@ -230,8 +230,18 @@
 
     var trendingGrid = document.getElementById('trending-products-grid');
     if (trendingGrid) {
-      var trending = window.VF_CATALOG.products.filter(function (p) { return p.isTrending; }).slice(0, 4);
-      trendingGrid.innerHTML = trending.map(window.VF_CATALOG.renderProductCardHtml).join('');
+      var trending = window.VF_CATALOG.products.filter(function (p) { return p.isTrending; });
+      var cardsHtml = trending.map(window.VF_CATALOG.renderProductCardHtml).join('');
+      trendingGrid.innerHTML =
+        '<div class="trending-marquee-group">' + cardsHtml + '</div>' +
+        '<div class="trending-marquee-group" aria-hidden="true">' + cardsHtml + '</div>';
+
+      var cloneGroup = trendingGrid.querySelector('.trending-marquee-group[aria-hidden="true"]');
+      if (cloneGroup) {
+        cloneGroup.querySelectorAll('a, button').forEach(function (el) {
+          el.setAttribute('tabindex', '-1');
+        });
+      }
     }
 
     var bestGrid = document.getElementById('bestsellers-products-grid');
@@ -242,9 +252,10 @@
 
     var galleryGrid = document.getElementById('studio-gallery-grid');
     if (galleryGrid) {
-      galleryGrid.innerHTML = window.VF_CATALOG.gallery.map(function (item) {
+      galleryGrid.innerHTML = window.VF_CATALOG.gallery.map(function (item, idx) {
+        var shift = idx % 2 === 0 ? '-0.035' : '0.035';
         return (
-          '<a href="' + escapeHtml(item.href) + '" class="gallery-card">' +
+          '<a href="' + escapeHtml(item.href) + '" class="gallery-card" data-parallax-shift="' + shift + '">' +
             '<img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.caption) + '" loading="lazy" />' +
             '<div class="gallery-caption">' + escapeHtml(item.caption) + '</div>' +
           '</a>'
@@ -448,7 +459,13 @@
     }
 
     if (window.VFAnimations) {
+      if (window.VFAnimations.initFloating3DCards) {
+        window.VFAnimations.initFloating3DCards();
+      }
       window.VFAnimations.refreshReveals();
+      if (window.VFAnimations.refreshParallax) {
+        window.VFAnimations.refreshParallax();
+      }
     }
   });
 })();
